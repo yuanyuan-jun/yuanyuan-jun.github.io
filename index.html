@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>视清科技 - 线扫镜头智能选型助手</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: #f0f4f8; color: #333; min-height: 100vh;
+}
+.header {
+  background: linear-gradient(135deg, #1a3a5c, #2F5496);
+  color: #fff; padding: 28px 20px; text-align: center;
+}
+.header h1 { font-size: 26px; margin-bottom: 6px; letter-spacing: 1px; }
+.header p { font-size: 14px; opacity: 0.8; }
+.container { max-width: 1000px; margin: 0 auto; padding: 20px; gap: 16px; }
+
+/* ===== 输入面板 ===== */
+.card {
+  background: #fff; border-radius: 14px; padding: 24px; 
+  box-shadow: 0 2px 12px rgba(0,0,0,0.07); margin-bottom: 16px;
+}
+.card h2 {
+  font-size: 16px; color: #2F5496; margin-bottom: 16px;
+  display: flex; align-items: center; gap: 8px;
+}
+.card h2 .badge {
+  background: #2F5496; color: #fff; font-size: 11px;
+  padding: 2px 8px; border-radius: 10px; font-weight: 400;
+}
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.group { display: flex; flex-direction: column; gap: 3px; }
+.group label { font-size: 12px; color: #666; font-weight: 600; }
+.group select, .group input {
+  padding: 9px 12px; border: 1.5px solid #d0d5dd; border-radius: 8px;
+  font-size: 14px; background: #fff; outline: none; transition: all 0.2s;
+}
+.group select:focus, .group input:focus {
+  border-color: #2F5496; box-shadow: 0 0 0 3px rgba(47,84,150,0.12);
+}
+.group-hint { font-size: 11px; color: #aaa; margin-top: 2px; }
+
+/* ===== 计算器区域 ===== */
+.calc-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  background: #f8faff; padding: 16px; border-radius: 10px; margin: 12px 0;
+}
+.calc-item { text-align: center; }
+.calc-item .label { font-size: 12px; color: #666; }
+.calc-item .value {
+  font-size: 22px; font-weight: 700; color: #2F5496; margin-top: 4px;
+}
+.calc-item .value.highlight {
+  color: #C00000; font-size: 26px;
+}
+
+/* ===== 结果 ===== */
+.result-tabs {
+  display: flex; gap: 0; margin-bottom: 12px; border-bottom: 2px solid #e0e0e0;
+}
+.result-tab {
+  padding: 10px 20px; cursor: pointer; font-size: 14px; font-weight: 600;
+  color: #888; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s;
+}
+.result-tab.active { color: #2F5496; border-bottom-color: #2F5496; }
+.result-tab .count {
+  background: #e0e0e0; color: #666; font-size: 11px; padding: 1px 8px;
+  border-radius: 10px; margin-left: 4px;
+}
+.result-tab.active .count { background: #2F5496; color: #fff; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  background: #2F5496; color: #fff; padding: 10px 8px; text-align: center;
+  font-weight: 600; white-space: nowrap; position: sticky; top: 0;
+}
+tbody td { padding: 8px; text-align: center; border-bottom: 1px solid #eee; vertical-align: middle; }
+tbody tr:hover { background: #f0f5ff; }
+tbody tr { transition: background 0.15s; }
+
+.model-name { font-weight: 700; color: #2F5496; }
+.match-score { font-weight: 700; font-size: 15px; }
+
+.badge {
+  display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;
+}
+.badge-high { background: #dff0d8; color: #3c763d; }
+.badge-mid { background: #fcf8e3; color: #8a6d3b; }
+.badge-low { background: #f2dede; color: #a94442; }
+
+/* ===== 按钮 ===== */
+.btn-row { display: flex; gap: 10px; margin-top: 16px; }
+button {
+  padding: 11px 28px; border: none; border-radius: 8px; font-size: 15px;
+  cursor: pointer; font-weight: 600; transition: all 0.2s;
+}
+.btn-primary { background: #2F5496; color: #fff; }
+.btn-primary:hover { background: #1a3a5c; transform: translateY(-1px); }
+.btn-secondary { background: #e8eef5; color: #2F5496; }
+.btn-secondary:hover { background: #d0dcee; }
+
+/* ===== 空状态 ===== */
+.empty { text-align: center; padding: 40px; color: #999; }
+.empty .icon { font-size: 48px; margin-bottom: 8px; }
+.empty p { font-size: 14px; }
+
+/* ===== 推荐框 ===== */
+.top-recommend {
+  background: linear-gradient(135deg, #f5f8ff, #e8f0fe);
+  border: 2px solid #2F5496; border-radius: 12px; padding: 16px 20px;
+  margin-bottom: 16px; display: none;
+}
+.top-recommend.show { display: block; }
+.top-recommend .label { font-size: 12px; color: #2F5496; font-weight: 600; letter-spacing: 1px; }
+.top-recommend .model { font-size: 20px; font-weight: 700; color: #2F5496; margin: 4px 0; }
+.top-recommend .detail { font-size: 13px; color: #555; }
+
+/* ===== Loading ===== */
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+.loading-text { animation: pulse 1.2s ease-in-out infinite; color: #2F5496; }
+
+/* ===== 响应式 ===== */
+@media (max-width: 640px) {
+  .header h1 { font-size: 20px; }
+  .grid { grid-template-columns: 1fr; }
+  .calc-row { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🔬 视清科技 · 线扫镜头智能选型</h1>
+  <p>输入需求 → 自动算焦距 → 智能推荐最佳镜头</p>
+</div>
+
+<div class="container">
+
+  <!-- 输入区 -->
+  <div class="card">
+    <h2>📋 输入客户需求 <span class="badge">填得越准，推荐越精</span></h2>
+    <div class="grid">
+      <div class="group">
+        <label>相机分辨率</label>
+        <select id="cameraRes">
+          <option value="4K" selected>4K 线扫</option>
+          <option value="8K">8K 线扫</option>
+          <option value="16K">16K 线扫</option>
+        </select>
+      </div>
+      <div class="group">
+        <label>像元大小</label>
+        <select id="pixelSize">
+          <option value="7">7 μm</option>
+          <option value="5" selected>5 μm</option>
+          <option value="3.5">3.5 μm</option>
+        </select>
+      </div>
+      <div class="group">
+        <label>传感器宽度 (mm)</label>
+        <select id="sensorWidth">
+          <option value="23.0">4K 7μm ≈ 23.0mm</option>
+          <option value="28.7">4K 7μm (32mm) ≈ 28.7mm</option>
+          <option value="41.0" selected>8K 5μm (43mm) ≈ 41.0mm</option>
+          <option value="43.1">8K 5μm (46mm) ≈ 43.1mm</option>
+          <option value="57.3">16K 3.5μm ≈ 57.3mm</option>
+          <option value="81.9">16K 5μm (82mm) ≈ 81.9mm</option>
+          <option value="84.0">16K 5μm (84mm) ≈ 84.0mm</option>
+          <option value="custom">自定义输入</option>
+        </select>
+        <div class="group-hint" id="sensorHint">8K 5μm 常用 41.0mm</div>
+      </div>
+      <div class="group">
+        <label>自定义传感器宽 (mm)</label>
+        <input type="number" id="sensorCustom" placeholder="输入宽度" disabled step="0.1">
+      </div>
+      <div class="group">
+        <label>工作距离 WD (mm)</label>
+        <input type="number" id="wd" placeholder="如 200" step="1" value="200">
+        <div class="group-hint">镜头前端到被测物的距离</div>
+      </div>
+      <div class="group">
+        <label>视野宽度 FOV (mm)</label>
+        <input type="number" id="fov" placeholder="如 100" step="1" value="100">
+        <div class="group-hint">客户需要的拍摄宽度</div>
+      </div>
+      <div class="group">
+        <label>接口要求</label>
+        <select id="mountReq">
+          <option value="">不限</option>
+          <option value="M42">M42</option>
+          <option value="M58">M58</option>
+          <option value="M72">M72</option>
+          <option value="M90">M90</option>
+          <option value="F">F口</option>
+          <option value="V">V口</option>
+        </select>
+      </div>
+      <div class="group">
+        <label>优先级偏好</label>
+        <select id="priorityPref">
+          <option value="高" selected>仅推荐「高」优先级</option>
+          <option value="高+中">高+中 都推荐</option>
+          <option value="不限">不限优先级</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 自动计算结果 -->
+    <div class="calc-row">
+      <div class="calc-item">
+        <div class="label">📐 计算所需焦距</div>
+        <div class="value highlight" id="calcFocal">—</div>
+        <div class="group-hint">f = WD × Sensor / FOV</div>
+      </div>
+      <div class="calc-item">
+        <div class="label">🔍 计算光学倍率</div>
+        <div class="value" id="calcMag">—</div>
+        <div class="group-hint">β = Sensor / FOV</div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-primary" onclick="runSelection()">🎯 开始匹配镜头</button>
+      <button class="btn-secondary" onclick="resetAll()">↺ 重置</button>
+    </div>
+  </div>
+
+  <!-- 推荐结果 -->
+  <div class="top-recommend" id="topRecommend">
+    <div class="label">🏆 最佳推荐</div>
+    <div class="model" id="topModel">—</div>
+    <div class="detail" id="topDetail">—</div>
+  </div>
+
+  <div class="card" id="resultCard">
+    <div class="result-tabs">
+      <div class="result-tab active" id="tabAll">
+        全部推荐 <span class="count" id="countAll">0</span>
+      </div>
+      <div class="result-tab" id="tabHigh">
+        仅高优先级 <span class="count" id="countHigh">0</span>
+      </div>
+    </div>
+    <div id="resultBody">
+      <div class="empty">
+        <div class="icon">🔍</div>
+        <p>填好参数，点击「开始匹配镜头」</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 选型说明 -->
+  <div class="card">
+    <h2>📖 选型逻辑说明</h2>
+    <div style="font-size:13px;line-height:1.8;color:#555;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div>
+        <strong style="color:#2F5496">① 计算焦距</strong><br>
+        公式: f = WD × Sensor_W / FOV_W<br>
+        例: 200 × 41 / 100 = 82mm
+      </div>
+      <div>
+        <strong style="color:#2F5496">② 锁定系列</strong><br>
+        按相机分辨率筛选对应产品系列
+      </div>
+      <div>
+        <strong style="color:#2F5496">③ 焦距匹配</strong><br>
+        找产品库中最接近计算焦距的型号
+      </div>
+      <div>
+        <strong style="color:#2F5496">④ 综合排序</strong><br>
+        按匹配度 + 优先级 + 接口综合排序
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== 产品数据库 =====================
+const products = [
+  // L系列 - 4K 7μm / 像面29~32
+  {cam:'4K',pxl:7,target:29,model:'SFA29L-S2045',fl:20,aper:'F4.5-11',mag:'0.022-0.087',wdMin:237,wdMax:961,iface:'M42/M58',pri:'中',note:'',series:'L'},
+  {cam:'4K',pxl:7,target:30,model:'SFA30L-Y2528-M42',fl:25,aper:'F2.8-22',mag:'∞-0.159',wdMin:150,wdMax:Infinity,iface:'M42',pri:'高',note:'只有M42口',series:'L'},
+  {cam:'4K',pxl:7,target:29,model:'SFA29L-S2540',fl:25,aper:'F4.0-16',mag:'0.012-0.297',wdMin:74,wdMax:2091,iface:'M42/M58',pri:'中',note:'',series:'L'},
+  {cam:'4K',pxl:7,target:30,model:'SFA30L-Y3528-M42',fl:35,aper:'F2.8-22',mag:'∞-0.25',wdMin:150,wdMax:Infinity,iface:'M42',pri:'高',note:'只有M42口',series:'L'},
+  {cam:'4K',pxl:7,target:29,model:'SFA29L-S3540',fl:35,aper:'F4.0-16',mag:'0.027-0.363',wdMin:100,wdMax:1500,iface:'M42/M58',pri:'中',note:'',series:'L'},
+  {cam:'4K',pxl:7,target:30,model:'SFA30L-Y5028-M42',fl:50,aper:'F2.8-22',mag:'∞-0.3',wdMin:200,wdMax:Infinity,iface:'M42',pri:'高',note:'只有M42口',series:'L'},
+  {cam:'4K',pxl:7,target:32,model:'SFA32L-S5026',fl:50,aper:'F2.6-16',mag:'0.02-0.247',wdMin:224,wdMax:2293,iface:'M42/M58',pri:'中',note:'',series:'L'},
+  {cam:'4K',pxl:7,target:30,model:'SFA30L-C2045',fl:20,aper:'F4.0-Close',mag:'0.02-0.1',wdMin:0,wdMax:0,iface:'M42',pri:'极低',note:'很贵',series:'L'},
+  {cam:'4K',pxl:7,target:30,model:'SFA30L-C2828-M42',fl:28,aper:'F2.8-16',mag:'0.006-0.172',wdMin:0,wdMax:0,iface:'M42',pri:'低',note:'',series:'L'},
+  {cam:'4K',pxl:7,target:30,model:'SFA30L-C2940-M42',fl:29,aper:'F4.0-Close',mag:'0.05-0.3',wdMin:0,wdMax:0,iface:'M42',pri:'低',note:'',series:'L'},
+
+  // H/E系列 - 8K 5μm / 像面42~46
+  {cam:'8K',pxl:5,target:42,model:'SFA42H-M2540',fl:25,aper:'F4.0-16',mag:'0.02-0.115',wdMin:200,wdMax:1000,iface:'M42/M58/M72',pri:'高',note:'',series:'H'},
+  {cam:'8K',pxl:5,target:45,model:'SFA45E-M3528',fl:35,aper:'F2.8-16',mag:'∞-0.189',wdMin:200,wdMax:Infinity,iface:'M42/M58/M72',pri:'高',note:'不支持F口',series:'E'},
+  {cam:'8K',pxl:5,target:43,model:'SFA43H-S4032',fl:40,aper:'F3.2-16',mag:'0.022-0.357',wdMin:122,wdMax:1892,iface:'M42/M58/M72',pri:'高',note:'',series:'H'},
+  {cam:'8K',pxl:5,target:43,model:'SFA43H-S5028',fl:50,aper:'F2.8-16',mag:'0.075-0.36',wdMin:161,wdMax:692,iface:'M42/M58/M72',pri:'高',note:'',series:'H'},
+  {cam:'8K',pxl:5,target:43,model:'SFA43H-S2840',fl:28,aper:'F4.0-16',mag:'0.022-0.182',wdMin:150,wdMax:1250,iface:'M42/M58/M72',pri:'中',note:'很贵',series:'H'},
+  {cam:'8K',pxl:5,target:46,model:'SFA46E-Y3528-F',fl:35,aper:'F2.8-16',mag:'∞-0.328',wdMin:100,wdMax:Infinity,iface:'F',pri:'中',note:'只有F口',series:'E'},
+  {cam:'8K',pxl:5,target:46,model:'SFA46E-Y5028-F',fl:50,aper:'F2.8-16',mag:'∞-0.356',wdMin:150,wdMax:Infinity,iface:'F',pri:'中',note:'只有F口',series:'E'},
+  {cam:'8K',pxl:5,target:46,model:'SFA46E-Y8028-F',fl:80,aper:'F2.8-16',mag:'∞-0.425',wdMin:250,wdMax:Infinity,iface:'F',pri:'中',note:'只有F口',series:'E'},
+
+  // 8K 7μm -> SFA60L 像面60
+  {cam:'8K',pxl:7,target:60,model:'SFA60L-M4056-003012',fl:40,aper:'F5.6-16',mag:'0.03-0.12',wdMin:368,wdMax:Infinity,iface:'M42/M58/M72',pri:'高',note:'',series:'L'},
+  {cam:'8K',pxl:7,target:60,model:'SFA60L-M4056-012033',fl:40,aper:'F5.6-16',mag:'0.124-0.33',wdMin:137,wdMax:345,iface:'M42/M58/M72',pri:'高',note:'',series:'L'},
+  {cam:'8K',pxl:7,target:60,model:'SFA60L-S5045',fl:50,aper:'F4.5-16',mag:'0.042-0.357',wdMin:176,wdMax:1261,iface:'M42/M58/M72',pri:'高',note:'',series:'L'},
+  {cam:'8K',pxl:7,target:60,model:'SFA60L-S6040',fl:60,aper:'F4.0-16',mag:'0.042-0.357',wdMin:200,wdMax:1460,iface:'M42/M58/M72',pri:'高',note:'',series:'L'},
+  {cam:'8K',pxl:7,target:60,model:'SFA60L-S8056',fl:80,aper:'F5.6-16',mag:'0.042-0.397',wdMin:239,wdMax:1946,iface:'M42/M58/M72',pri:'高',note:'',series:'L'},
+  {cam:'8K',pxl:7,target:60,model:'SFA60L-S4056',fl:40,aper:'F5.6-16',mag:'0.042-0.362',wdMin:135,wdMax:996,iface:'M42/M58/M72',pri:'中',note:'',series:'L'},
+  {cam:'8K',pxl:7,target:60,model:'SFA60L-S6040-005033',fl:60,aper:'F4.0-16',mag:'0.05-0.33',wdMin:219,wdMax:1244,iface:'M42/M58/M72',pri:'中',note:'',series:'L'},
+  {cam:'8K',pxl:7,target:60,model:'SFA60L-M6056',fl:60,aper:'F5.6-16',mag:'0.14-0.24',wdMin:290,wdMax:469,iface:'M42/M58/M72',pri:'低',note:'MTF不好',series:'L'},
+
+  // 16K 3.5μm -> SFA60E 像面60
+  {cam:'16K',pxl:3.5,target:60,model:'SFA60E-Y4040-V',fl:40,aper:'F4.0-32',mag:'∞-0.33',wdMin:146,wdMax:Infinity,iface:'V(V-M72)',pri:'高',note:'',series:'E'},
+  {cam:'16K',pxl:3.5,target:60,model:'SFA60E-Y6040-V',fl:60,aper:'F4.0-32',mag:'∞-0.5',wdMin:167,wdMax:Infinity,iface:'V(V-M72)',pri:'高',note:'',series:'E'},
+  {cam:'16K',pxl:3.5,target:60,model:'SFA60E-Y8040-V',fl:80,aper:'F4.0-32',mag:'∞-0.5',wdMin:230,wdMax:Infinity,iface:'V(V-M72)',pri:'高',note:'',series:'E'},
+  {cam:'16K',pxl:3.5,target:60,model:'SFA60E-S6040',fl:60,aper:'F4.0-16',mag:'0.15-1.0',wdMin:120,wdMax:457,iface:'M42/M58/M72',pri:'中',note:'较贵',series:'E'},
+  {cam:'16K',pxl:3.5,target:60,model:'SFA60E-S4040',fl:40,aper:'F4.0-16',mag:'0.042-0.247',wdMin:143,wdMax:974,iface:'M42/M58/M72',pri:'低',note:'很贵',series:'E'},
+  {cam:'16K',pxl:3.5,target:60,model:'SFA60E-S9256',fl:92,aper:'F5.6-16',mag:'0.15-0.66',wdMin:200,wdMax:679,iface:'M42/M58/M72',pri:'低',note:'很贵',series:'E'},
+
+  // 16K 5μm -> SFA82H 像面82
+  {cam:'16K',pxl:5,target:82,model:'SFA82H-S8040',fl:80,aper:'F4.0-16',mag:'0.042-0.447',wdMin:239,wdMax:1976,iface:'M72/M90/M95',pri:'中',note:'',series:'H'},
+  {cam:'16K',pxl:5,target:82,model:'SFA82H-S10056',fl:100,aper:'F5.6-16',mag:'0.032-0.197',wdMin:585,wdMax:3224,iface:'M72/M90/M95',pri:'中',note:'',series:'H'},
+
+  // SLCM42 定倍 8K 5μm
+  {cam:'8K',pxl:5,target:42,model:'SLCM42-023-515',fl:101.5,aper:'F5.6~F16',mag:'0.23X',wdMin:515,wdMax:515,iface:'M58/M72',pri:'低',note:'定倍0.23x',series:'SLCM'},
+  {cam:'8K',pxl:5,target:42,model:'SLCM42-033-380',fl:101.3,aper:'F5.6~F16',mag:'0.33X',wdMin:380,wdMax:380,iface:'M58/M72',pri:'低',note:'定倍0.33x',series:'SLCM'},
+  {cam:'8K',pxl:5,target:42,model:'SLCM42-050-273',fl:100.5,aper:'F5.6~F16',mag:'0.50X',wdMin:273,wdMax:273,iface:'M58/M72',pri:'低',note:'定倍0.5x',series:'SLCM'},
+  {cam:'8K',pxl:5,target:42,model:'SLCM42-060-239',fl:100.3,aper:'F5.6~F16',mag:'0.60X',wdMin:239,wdMax:239,iface:'M58/M72',pri:'低',note:'定倍0.6x',series:'SLCM'},
+
+  // SLCM82 定倍 16K 5μm
+  {cam:'16K',pxl:5,target:82,model:'SLCM82-033-409',fl:101.4,aper:'F5.6~F16',mag:'0.33X',wdMin:409,wdMax:409,iface:'M58/M72/M90',pri:'中',note:'定倍0.33x',series:'SLCM'},
+  {cam:'16K',pxl:5,target:82,model:'SLCM82-050-354',fl:109.6,aper:'F5.6~F16',mag:'0.50X',wdMin:357,wdMax:357,iface:'M58/M72/M90',pri:'中',note:'定倍0.5x',series:'SLCM'},
+];
+
+// ===================== 核心算法 =====================
+function runSelection() {
+  const cam = document.getElementById('cameraRes').value;
+  const pxl = parseFloat(document.getElementById('pixelSize').value);
+  const swSelect = document.getElementById('sensorWidth').value;
+  const sw = swSelect === 'custom' 
+    ? parseFloat(document.getElementById('sensorCustom').value)
+    : parseFloat(swSelect);
+  const wd = parseFloat(document.getElementById('wd').value);
+  const fov = parseFloat(document.getElementById('fov').value);
+  const mount = document.getElementById('mountReq').value;
+  const priPref = document.getElementById('priorityPref').value;
+
+  if (!sw || !wd || !fov) {
+    document.getElementById('resultBody').innerHTML = 
+      '<div class="empty"><div class="icon">⚠️</div><p>请填写完整的输入参数</p></div>';
+    return;
+  }
+
+  // 1. 计算所需焦距
+  const targetFocal = wd * sw / fov;
+  const mag = sw / fov;
+
+  document.getElementById('calcFocal').textContent = targetFocal.toFixed(1) + ' mm';
+  document.getElementById('calcMag').textContent = mag.toFixed(4) + '×';
+
+  // 2. 筛选产品
+  let candidates = products.filter(p => {
+    // 相机匹配：SEARCH模式
+    if (!p.cam.includes(cam)) return false;
+    // 像元匹配
+    if (p.pxl !== pxl) return false;
+    // 接口匹配
+    if (mount && !p.iface.includes(mount)) return false;
+    return true;
+  });
+
+  // 3. WD范围匹配（过滤掉完全不在范围内的）
+  // wdMin=0,wdMax=0 表示无数据，跳过WD筛选
+  candidates = candidates.filter(p => {
+    if (p.wdMin === 0 && p.wdMax === 0) return true;
+    if (p.wdMax === Infinity && p.wdMin <= wd) return true;
+    if (p.wdMin <= wd && wd <= p.wdMax) return true;
+    if (wd <= p.wdMax && wd >= p.wdMin) return true;
+    return false;
+  });
+
+  // 4. 计算匹配度分数
+  candidates.forEach(p => {
+    let score = 0;
+    // 焦距匹配度 (0~40分)
+    const flDiff = Math.abs(p.fl - targetFocal);
+    const flScore = Math.max(0, 40 - flDiff * 2);
+    score += flScore;
+
+    // 优先级加分 (0~30分)
+    const priScore = p.pri === '高' ? 30 : p.pri === '中' ? 15 : 5;
+    score += priScore;
+
+    // WD匹配加分 (0~15分)
+    const wdInRange = p.wdMin <= wd && wd <= p.wdMax;
+    const wdScore = wdInRange ? 15 : 5;
+    score += wdScore;
+
+    // 靶面匹配 (0~15分)
+    const targetDiff = Math.abs(p.target - sw);
+    const targetScore = targetDiff < 5 ? 15 : targetDiff < 10 ? 10 : 5;
+    score += targetScore;
+
+    p.score = Math.round(score);
+    p.flDiff = Math.round(flDiff);
+  });
+
+  // 5. 按分数排序（降序）
+  candidates.sort((a, b) => b.score - a.score);
+
+  // 6. 按优先级过滤
+  let displayList = candidates;
+  if (priPref === '高') {
+    displayList = candidates.filter(p => p.pri === '高');
+  } else if (priPref === '高+中') {
+    displayList = candidates.filter(p => p.pri === '高' || p.pri === '中');
+  }
+
+  // 7. 如果过滤后为空，退回显示全部候选
+  if (displayList.length === 0) displayList = candidates;
+
+  // 8. 渲染
+  renderResults(displayList, candidates);
+}
+
+function renderResults(list, allCandidates) {
+  const body = document.getElementById('resultBody');
+  document.getElementById('countAll').textContent = allCandidates.length;
+  document.getElementById('countHigh').textContent = allCandidates.filter(p => p.pri === '高').length;
+
+  if (list.length === 0) {
+    body.innerHTML = '<div class="empty"><div class="icon">😕</div><p>未找到匹配产品，请调整条件</p></div>';
+    document.getElementById('topRecommend').classList.remove('show');
+    return;
+  }
+
+  // Top recommendation
+  const top = list[0];
+  document.getElementById('topModel').textContent = top.model;
+  document.getElementById('topDetail').textContent = 
+    `焦距${top.fl}mm | 像面${top.target}mm | ${top.iface} | 
+     匹配度${top.score}分 | 焦距差${top.flDiff}mm | ${top.note || '推荐使用'}`;
+  document.getElementById('topRecommend').classList.add('show');
+
+  // Table
+  let html = '<table><thead><tr>' +
+    '<th>推荐</th><th>产品型号</th><th>像面</th><th>焦距</th>' +
+    '<th>计算需用</th><th>焦距差</th><th>接口</th><th>优先级</th><th>匹配度</th><th>备注</th>' +
+    '</tr></thead><tbody>';
+
+  list.slice(0, 15).forEach((p, i) => {
+    const badgeClass = p.pri === '高' ? 'badge-high' : p.pri === '中' ? 'badge-mid' : 'badge-low';
+    const isTop = i === 0;
+    html += `<tr style="${isTop ? 'background:#e8f0fe;font-weight:600' : ''}">
+      <td>${isTop ? '🥇' : i+1}</td>
+      <td><span class="model-name">${p.model}</span></td>
+      <td>${p.target}mm</td>
+      <td>${p.fl}mm</td>
+      <td>${document.getElementById('calcFocal').textContent}</td>
+      <td>${p.flDiff}mm</td>
+      <td>${p.iface}</td>
+      <td><span class="badge ${badgeClass}">${p.pri}</span></td>
+      <td><span class="match-score" style="color:${p.score > 70 ? '#3c763d' : p.score > 50 ? '#8a6d3b' : '#a94442'}">${p.score}</span></td>
+      <td style="font-size:12px;color:#888">${p.note || '-'}</td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  
+  const totalNote = list.length > 15 ? `<div style="text-align:right;font-size:12px;color:#999;margin-top:8px">只显示前15条，共${list.length}条</div>` : '';
+  
+  body.innerHTML = html + totalNote;
+}
+
+// 实时计算
+function updateCalc() {
+  const swSelect = document.getElementById('sensorWidth').value;
+  const sw = swSelect === 'custom'
+    ? parseFloat(document.getElementById('sensorCustom').value)
+    : parseFloat(swSelect);
+  const wd = parseFloat(document.getElementById('wd').value);
+  const fov = parseFloat(document.getElementById('fov').value);
+  
+  if (sw && wd && fov) {
+    const targetFocal = wd * sw / fov;
+    const mag = sw / fov;
+    document.getElementById('calcFocal').textContent = targetFocal.toFixed(1) + ' mm';
+    document.getElementById('calcMag').textContent = mag.toFixed(4) + '×';
+  }
+}
+
+// 传感器选择切换
+document.getElementById('sensorWidth').addEventListener('change', function() {
+  const isCustom = this.value === 'custom';
+  document.getElementById('sensorCustom').disabled = !isCustom;
+  if (isCustom) document.getElementById('sensorCustom').focus();
+  
+  const hints = {
+    '23.0': '4K 7μm 标准',
+    '28.7': '4K 7μm (大靶面)',
+    '41.0': '8K 5μm 标准',
+    '43.1': '8K 5μm (大靶面)',
+    '57.3': '16K 3.5μm',
+    '81.9': '16K 5μm (82mm)',
+    '84.0': '16K 5μm (84mm)',
+    'custom': '手动输入'
+  };
+  document.getElementById('sensorHint').textContent = hints[this.value] || '';
+  
+  // Auto-select camera/pixel based on sensor
+  if (this.value === '23.0' || this.value === '28.7') {
+    document.getElementById('cameraRes').value = '4K';
+    document.getElementById('pixelSize').value = '7';
+  } else if (this.value === '41.0' || this.value === '43.1') {
+    document.getElementById('cameraRes').value = '8K';
+    document.getElementById('pixelSize').value = '5';
+  } else if (this.value === '57.3') {
+    document.getElementById('cameraRes').value = '16K';
+    document.getElementById('pixelSize').value = '3.5';
+  } else if (this.value === '81.9' || this.value === '84.0') {
+    document.getElementById('cameraRes').value = '16K';
+    document.getElementById('pixelSize').value = '5';
+  }
+  updateCalc();
+});
+
+// Auto-update on all inputs
+['cameraRes','pixelSize','sensorWidth','sensorCustom','wd','fov'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateCalc);
+  document.getElementById(id).addEventListener('change', updateCalc);
+});
+
+function resetAll() {
+  document.getElementById('cameraRes').value = '8K';
+  document.getElementById('pixelSize').value = '5';
+  document.getElementById('sensorWidth').value = '41.0';
+  document.getElementById('sensorCustom').disabled = true;
+  document.getElementById('wd').value = '200';
+  document.getElementById('fov').value = '100';
+  document.getElementById('mountReq').value = '';
+  document.getElementById('priorityPref').value = '高';
+  document.getElementById('calcFocal').textContent = '—';
+  document.getElementById('calcMag').textContent = '—';
+  document.getElementById('resultBody').innerHTML = 
+    '<div class="empty"><div class="icon">🔍</div><p>填好参数，点击「开始匹配镜头」</p></div>';
+  document.getElementById('topRecommend').classList.remove('show');
+  document.getElementById('countAll').textContent = '0';
+  document.getElementById('countHigh').textContent = '0';
+}
+
+// Tab切换
+document.getElementById('tabAll').addEventListener('click', function() {
+  document.querySelectorAll('.result-tab').forEach(t => t.classList.remove('active'));
+  this.classList.add('active');
+});
+document.getElementById('tabHigh').addEventListener('click', function() {
+  document.querySelectorAll('.result-tab').forEach(t => t.classList.remove('active'));
+  this.classList.add('active');
+});
+
+// 初始计算
+updateCalc();
+</script>
+</body>
+</html>
